@@ -12,14 +12,15 @@ import (
 
 const balloonCornerSteps = 3
 
-const balloonTailOpeningSteps = 3
+const balloonTailSteps = 3
 
 var balloonTailPattern = [][]int{
-	{0, 0, 1},
-	{0, 1, 2},
-	{0, 1, 2},
-	{1, 2, 1},
-	{1, 1, 0},
+	{0, 0, 1, 2},
+	{0, 1, 2, 2},
+	{0, 1, 2, 2},
+	{0, 1, 2, 1},
+	{1, 2, 1, 0},
+	{1, 1, 0, 0},
 }
 
 type balloonParams struct {
@@ -36,9 +37,9 @@ type balloonParams struct {
 func newBalloonParams(innerW, innerH, border int) balloonParams {
 	bodyW := innerW + border*2
 	bodyH := innerH + border*2
-	tailW := len(balloonTailPattern[0]) * border
+	tailW := balloonTailSteps * border
 	tailH := len(balloonTailPattern) * border
-	tailY := (bodyH - tailH) / 2
+	tailY := bodyH - tailH
 	return balloonParams{
 		border: border,
 		bodyW:  bodyW,
@@ -97,23 +98,13 @@ func fillBodyGrid(grid [][]int, p balloonParams) {
 	}
 }
 
-func openTailGap(grid [][]int, p balloonParams) {
-	for y := p.tailY; y < p.tailY+balloonTailOpeningSteps*p.border; y++ {
-		for bx := 0; bx < p.border; bx++ {
-			if grid[y][p.bodyX+bx] == 1 {
-				grid[y][p.bodyX+bx] = 2
-			}
-		}
-	}
-}
-
 func tailPixelValue(x, y int, p balloonParams) int {
 	return balloonTailPattern[(y-p.tailY)/p.border][x/p.border]
 }
 
 func fillTailGrid(grid [][]int, p balloonParams) {
 	for y := p.tailY; y < p.tailY+p.tailH; y++ {
-		for x := 0; x < p.tailW; x++ {
+		for x := 0; x < p.tailW+p.border; x++ {
 			grid[y][x] = tailPixelValue(x, y, p)
 		}
 	}
@@ -123,7 +114,6 @@ func generateBalloonGrid(innerW, innerH, border int) [][]int {
 	p := newBalloonParams(innerW, innerH, border)
 	grid := allocGrid(p.bodyH, p.totalW)
 	fillBodyGrid(grid, p)
-	openTailGap(grid, p)
 	fillTailGrid(grid, p)
 	return grid
 }

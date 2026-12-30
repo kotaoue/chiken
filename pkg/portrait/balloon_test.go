@@ -17,7 +17,7 @@ func TestGenerateBalloonGrid(t *testing.T) {
 
 	bodyW := innerW + border*2
 	bodyH := innerH + border*2
-	tailW := border * len(balloonTailPattern[0])
+	tailW := border * balloonTailSteps
 	tailH := border * len(balloonTailPattern)
 	totalW := tailW + bodyW
 
@@ -47,7 +47,7 @@ func TestGenerateBalloonGrid(t *testing.T) {
 	assert.Equal(t, 2, grid[cornerCut][bodyX+cornerCut], "inner body cell should be fill (2)")
 
 	// Tail cells should be present (1 or 2) in tail area
-	tailY := (bodyH - tailH) / 2
+	tailY := bodyH - tailH
 	tailFound := false
 	for y := tailY; y < tailY+tailH; y++ {
 		for x := 0; x < tailW; x++ {
@@ -70,7 +70,7 @@ func TestGenerateBalloonGrid_Border2(t *testing.T) {
 
 	bodyW := innerW + border*2
 	bodyH := innerH + border*2
-	tailW := border * len(balloonTailPattern[0])
+	tailW := border * balloonTailSteps
 	totalW := tailW + bodyW
 
 	assert.Equal(t, bodyH, len(grid), "grid height should equal bodyH")
@@ -111,7 +111,6 @@ func TestGenerateBalloonGrid_RoundedCorners(t *testing.T) {
 				bottom := p.bodyH - 1 - y
 				assert.Equal(t, v, grid[y][left], "top-left border=%d x=%d y=%d", border, x, y)
 				assert.Equal(t, v, grid[y][right], "top-right border=%d x=%d y=%d", border, x, y)
-				assert.Equal(t, v, grid[bottom][left], "bottom-left border=%d x=%d y=%d", border, x, y)
 				assert.Equal(t, v, grid[bottom][right], "bottom-right border=%d x=%d y=%d", border, x, y)
 			}
 		}
@@ -120,19 +119,19 @@ func TestGenerateBalloonGrid_RoundedCorners(t *testing.T) {
 
 func TestGenerateBalloonGrid_SlantedTail(t *testing.T) {
 	want := [][]int{
-		{0, 0, 0, 1, 2},
-		{0, 0, 1, 2, 2},
-		{0, 1, 2, 2, 2},
-		{0, 1, 2, 2, 2},
-		{1, 2, 1, 1, 2},
-		{1, 1, 0, 1, 2},
-		{0, 0, 0, 1, 2},
+		{0, 0, 0, 1, 2, 2, 2},
+		{0, 0, 1, 2, 2, 2, 2},
+		{0, 1, 2, 2, 2, 2, 2},
+		{0, 1, 2, 2, 2, 2, 2},
+		{0, 1, 2, 1, 1, 2, 2},
+		{1, 2, 1, 0, 0, 1, 2},
+		{1, 1, 0, 0, 0, 0, 1},
 	}
 
 	for _, border := range []int{1, 2, 4} {
 		p := newBalloonParams(20*border, 14*border, border)
 		grid := generateBalloonGrid(20*border, 14*border, border)
-		top := p.tailY - border
+		top := p.bodyH - len(want)*border
 
 		for y := 0; y < len(want)*border; y++ {
 			for x := 0; x < len(want[0])*border; x++ {
