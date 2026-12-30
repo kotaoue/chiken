@@ -106,3 +106,12 @@ go run . -s=walk
 |![balloon_custom](img/balloon_custom.png)|-b=#1a1a1a -m=4 -n=balloon_custom -T=chiken -B --balloon-line-color=#ff0080 --balloon-bg-color=#fff0f8|chiken|#ff0080|#fff0f8|
 |![balloon_fs20](img/balloon_fs20.png)|-b=#1a1a1a -m=4 -n=balloon_fs20 -T=chiken -B --text-font-size=20|chiken|(default: #000000)|(default: #ffffff)|
 |![balloon_brown](img/balloon_brown.png)|-t=brown -b=#1a1a1a -m=4 -n=balloon_brown -T=Cock-a-doodle-doo -B|Cock-a-doodle-doo|(default: #000000)|(default: #ffffff)|
+
+### With Balloon (typing GIF)
+
+With `-f=gif`, the text in the balloon is typed one character at a time.
+`--text-delay` sets the time per character in 1/100 seconds (default: 10). `0` shows the whole text at once.
+
+|image|args|text (-T)|delay (-d)|text-delay (--text-delay)|
+|---|---|---|---|---|
+|![balloon_typing](img/balloon_typing.gif)|-f=gif -s=basic-tiptoe-basic-tiptoe-basic-jump -b=#1a1a1a -d=64 -m=4 -n=balloon_typing -T="Cock a doodle doo!" -B|Cock a doodle doo!|64|(default: 10)|

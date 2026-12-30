@@ -21,6 +21,7 @@ const (
 	defaultTextColor        = ""
 	defaultTextFontSize     = 0
 	defaultTextFont         = "regular"
+	defaultTextDelay        = 10
 	defaultBalloon          = false
 	defaultBalloonLineColor = "#000000"
 	defaultBalloonBgColor   = "#ffffff"
@@ -37,6 +38,7 @@ var (
 	textColor        string
 	textFontSize     int
 	textFont         string
+	textDelay        int
 	multiple         int
 	delay            int
 	verbose          bool
@@ -60,6 +62,7 @@ func init() {
 	rootCmd.Flags().StringVarP(&textColor, "text-color", "c", defaultTextColor, "text color in hex format. example #ff0000")
 	rootCmd.Flags().IntVar(&textFontSize, "text-font-size", defaultTextFontSize, "font size for text rendering. 0 uses the default 7x13 bitmap font")
 	rootCmd.Flags().StringVar(&textFont, "text-font", defaultTextFont, fmt.Sprintf("font for text rendering. available: %s", strings.Join(portrait.ListFonts(), ", ")))
+	rootCmd.Flags().IntVar(&textDelay, "text-delay", defaultTextDelay, "delay time per character for gif with balloon, in 1/100 seconds. 0 shows the whole text at once")
 	rootCmd.Flags().IntVarP(&multiple, "multiple", "m", defaultMultiple, "value to be multiplied by 32")
 	rootCmd.Flags().IntVarP(&delay, "delay", "d", defaultDelay, "delay time for gif")
 	rootCmd.Flags().BoolVarP(&verbose, "verbose", "v", false, "printing verbose output")

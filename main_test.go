@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"image/color"
+	"image/gif"
 	"io"
 	"os"
 	"testing"
@@ -42,6 +43,7 @@ func testWithFlags(t *testing.T, args []string, testFunc func() error) {
 	cmd.Flags().StringVarP(&textColor, "text-color", "c", defaultTextColor, "text color in hex format. example #ff0000")
 	cmd.Flags().IntVar(&textFontSize, "text-font-size", defaultTextFontSize, "font size for text rendering. 0 uses the default 7x13 bitmap font")
 	cmd.Flags().StringVar(&textFont, "text-font", defaultTextFont, "font for text rendering")
+	cmd.Flags().IntVar(&textDelay, "text-delay", defaultTextDelay, "delay time per character for gif with balloon")
 	cmd.Flags().IntVarP(&multiple, "multiple", "m", defaultMultiple, "value to be multiplied by 32")
 	cmd.Flags().IntVarP(&delay, "delay", "d", defaultDelay, "delay time for gif")
 	cmd.Flags().BoolVarP(&verbose, "verbose", "v", false, "printing verbose output")
@@ -61,6 +63,7 @@ func testWithFlags(t *testing.T, args []string, testFunc func() error) {
 	textColor = defaultTextColor
 	textFontSize = defaultTextFontSize
 	textFont = defaultTextFont
+	textDelay = defaultTextDelay
 	multiple = defaultMultiple
 	delay = defaultDelay
 	verbose = false
@@ -271,6 +274,11 @@ func TestPrintArgs(t *testing.T) {
 		return nil
 	})
 
+	testWithFlags(t, []string{"chiken", "-f", "gif", "-T", "Cock a doodle doo!", "-B", "--text-delay", "5"}, func() error {
+		assert.Equal(t, `-f=gif -T="Cock a doodle doo!" --text-delay=5 --balloon`, printArgs())
+		return nil
+	})
+
 	// Test with default values
 	testWithFlags(t, []string{"chiken"}, func() error {
 		result := printArgs()
@@ -321,4 +329,41 @@ func TestReOutputs(t *testing.T) {
 	_, err := buf.ReadFrom(r)
 	require.NoError(t, err)
 	assert.NotEmpty(t, buf.String(), "reOutputs() should have printed something")
+}
+
+func dumpReadme(t *testing.T, args string) (*bytes.Buffer, error) {
+	t.Helper()
+	t.Chdir(t.TempDir())
+	readme := "## Args Example\n\n|image|args|\n|---|---|\n|image|" + args + "|\n"
+	require.NoError(t, os.WriteFile("README.md", []byte(readme), 0o644))
+
+	buf := &bytes.Buffer{}
+	origOut := out
+	out = buf
+	defer func() { out = origOut }()
+
+	var dumpErr error
+	testWithFlags(t, []string{"chiken", "--dump"}, func() error {
+		dumpErr = reOutputs()
+		return nil
+	})
+	return buf, dumpErr
+}
+
+func TestReOutputs_TypingBalloon(t *testing.T) {
+	buf, err := dumpReadme(t, `-f=gif -T="Hi you" --text-delay=20 -B`)
+	require.NoError(t, err)
+	assert.Equal(t, "Hi you", text)
+	assert.True(t, balloon)
+	assert.Equal(t, 20, textDelay)
+
+	g, err := gif.DecodeAll(buf)
+	require.NoError(t, err)
+	assert.Greater(t, g.Config.Width, size, "balloon should be drawn next to the rooster")
+	assert.Greater(t, len(g.Image), 1, "text should be typed over several frames")
+}
+
+func TestReOutputs_InvalidTextDelay(t *testing.T) {
+	_, err := dumpReadme(t, "-f=gif -T=Hi --text-delay=fast -B")
+	assert.Error(t, err)
 }
