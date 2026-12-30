@@ -87,6 +87,7 @@ func encode(c *color.RGBA, tc *color.RGBA) error {
 			TextColor:          tc,
 			TextFontSize:       textFontSize,
 			TextFont:           textFont,
+			TextDelay:          textDelay,
 			Balloon:            balloon,
 			BalloonBorderColor: blc,
 			BalloonFillColor:   bbc,
@@ -143,7 +144,7 @@ func printArgs() string {
 		args = append(args, fmt.Sprintf("-n=%s", name))
 	}
 	if text != defaultText {
-		args = append(args, fmt.Sprintf("-T=%s", text))
+		args = append(args, fmt.Sprintf("-T=%s", quoteArg(text)))
 	}
 	if textColor != defaultTextColor {
 		args = append(args, fmt.Sprintf("-c=%s", textColor))
@@ -153,6 +154,9 @@ func printArgs() string {
 	}
 	if textFont != defaultTextFont {
 		args = append(args, fmt.Sprintf("--text-font=%s", textFont))
+	}
+	if textDelay != defaultTextDelay {
+		args = append(args, fmt.Sprintf("--text-delay=%d", textDelay))
 	}
 	if balloon != defaultBalloon {
 		args = append(args, "--balloon")
@@ -232,13 +236,14 @@ func reOutputs() error {
 			textColor = defaultTextColor
 			textFontSize = defaultTextFontSize
 			textFont = defaultTextFont
+			textDelay = defaultTextDelay
 			multiple = defaultMultiple
 			delay = defaultDelay
 			balloon = defaultBalloon
 			balloonLineColor = defaultBalloonLineColor
 			balloonBgColor = defaultBalloonBgColor
 
-			for _, v := range strings.Split(ss[2], " ") {
+			for _, v := range splitArgs(ss[2]) {
 				switch {
 				case strings.HasPrefix(v, "-s="):
 					style = strings.TrimPrefix(v, "-s=")
@@ -262,9 +267,15 @@ func reOutputs() error {
 						return err
 					}
 					textFontSize = i
+				case strings.HasPrefix(v, "--text-delay="):
+					i, err := strconv.Atoi(strings.TrimPrefix(v, "--text-delay="))
+					if err != nil {
+						return err
+					}
+					textDelay = i
 				case strings.HasPrefix(v, "--text-font="):
 					textFont = strings.TrimPrefix(v, "--text-font=")
-				case v == "--balloon":
+				case v == "--balloon", v == "-B":
 					balloon = true
 				case strings.HasPrefix(v, "--balloon-line-color="):
 					balloonLineColor = strings.TrimPrefix(v, "--balloon-line-color=")

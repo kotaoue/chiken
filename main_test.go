@@ -42,6 +42,7 @@ func testWithFlags(t *testing.T, args []string, testFunc func() error) {
 	cmd.Flags().StringVarP(&textColor, "text-color", "c", defaultTextColor, "text color in hex format. example #ff0000")
 	cmd.Flags().IntVar(&textFontSize, "text-font-size", defaultTextFontSize, "font size for text rendering. 0 uses the default 7x13 bitmap font")
 	cmd.Flags().StringVar(&textFont, "text-font", defaultTextFont, "font for text rendering")
+	cmd.Flags().IntVar(&textDelay, "text-delay", defaultTextDelay, "delay time per character for gif with balloon")
 	cmd.Flags().IntVarP(&multiple, "multiple", "m", defaultMultiple, "value to be multiplied by 32")
 	cmd.Flags().IntVarP(&delay, "delay", "d", defaultDelay, "delay time for gif")
 	cmd.Flags().BoolVarP(&verbose, "verbose", "v", false, "printing verbose output")
@@ -61,6 +62,7 @@ func testWithFlags(t *testing.T, args []string, testFunc func() error) {
 	textColor = defaultTextColor
 	textFontSize = defaultTextFontSize
 	textFont = defaultTextFont
+	textDelay = defaultTextDelay
 	multiple = defaultMultiple
 	delay = defaultDelay
 	verbose = false
@@ -268,6 +270,11 @@ func TestPrintArgs(t *testing.T) {
 		assert.NotEmpty(t, result, "printArgs() should return non-empty string when flags are set")
 		assert.Contains(t, result, "-t=black", "printArgs() should contain -t=black")
 		assert.Contains(t, result, "-s=walk", "printArgs() should contain -s=walk")
+		return nil
+	})
+
+	testWithFlags(t, []string{"chiken", "-f", "gif", "-T", "Cock a doodle doo!", "-B", "--text-delay", "5"}, func() error {
+		assert.Equal(t, `-f=gif -T="Cock a doodle doo!" --text-delay=5 --balloon`, printArgs())
 		return nil
 	})
 

@@ -211,7 +211,7 @@ func drawBalloonText(canvas *image.NRGBA, face font.Face, text string, bx, by, b
 	d.DrawString(text)
 }
 
-func (p *Portrait) drawBalloon(portrait *image.Paletted) image.Image {
+func (p *Portrait) drawBalloon(portrait *image.Paletted, visibleText string) *image.NRGBA {
 	face := p.newFontFace()
 	if closer, ok := face.(io.Closer); ok {
 		defer closer.Close()
@@ -231,7 +231,7 @@ func (p *Portrait) drawBalloon(portrait *image.Paletted) image.Image {
 	palette := balloonColorPalette(balloonBorderColor(p.opt), balloonFillColor(p.opt))
 	balloonX := p.opt.Size
 	renderBalloonGrid(canvas, grid, balloonX, 0, palette)
-	drawBalloonText(canvas, face, p.opt.Text, balloonX, 0, params.bodyX, border, padding, balloonTextColor(p.opt))
+	drawBalloonText(canvas, face, visibleText, balloonX, 0, params.bodyX, border, padding, balloonTextColor(p.opt))
 
 	return canvas
 }

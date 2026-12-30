@@ -49,6 +49,7 @@ type Options struct {
 	TextColor          *color.RGBA
 	TextFontSize       int
 	TextFont           string
+	TextDelay          int
 	Balloon            bool
 	BalloonBorderColor *color.RGBA
 	BalloonFillColor   *color.RGBA
@@ -77,7 +78,7 @@ func (p *Portrait) encodePng() error {
 
 	var finalImg image.Image = img
 	if p.opt.Balloon && p.opt.Text != "" {
-		finalImg = p.drawBalloon(img)
+		finalImg = p.drawBalloon(img, p.opt.Text)
 	} else if p.opt.Text != "" {
 		finalImg = p.drawText(img)
 	}
@@ -96,40 +97,19 @@ func (p *Portrait) encodePng() error {
 }
 
 func (p *Portrait) encodeGif() error {
-	thms, err := Theme{}.Adjust(p.opt.Theme)
+	portraits, err := p.gifPortraits()
 	if err != nil {
 		return err
 	}
 
-	eff := NewEffect([][]int{}, []color.Color{}, p.opt.BaseSize)
-	effs, err := eff.Adjust(p.opt.Effect, p.opt.BaseSize)
-	if err != nil {
-		return err
-	}
-
-	var images []*image.Paletted
-	var delays []int
-	var disposals []byte
-
-	for _, eff := range strings.Split(effs, "-") {
-		for _, thm := range strings.Split(thms, "-") {
-			for _, stl := range strings.Split(p.opt.Style, "-") {
-				vPrintf("style:%s theme:%s\n", stl, thm)
-				img, err := p.draw(stl, thm, eff)
-				if err != nil {
-					return err
-				}
-
-				images = append(images, img)
-				delays = append(delays, p.opt.Delay)
-				disposals = append(disposals, gif.DisposalPrevious)
-			}
-		}
+	g := p.portraitGif(portraits)
+	if p.opt.Balloon && p.opt.Text != "" {
+		g = p.typingBalloonGif(portraits)
 	}
 
 	w := p.opt.Output
 	if w == nil {
-		fp, err := os.OpenFile(p.opt.FileName, os.O_WRONLY|os.O_CREATE, 0644)
+		fp, err := os.Create(p.opt.FileName)
 		if err != nil {
 			return err
 		}
@@ -137,11 +117,46 @@ func (p *Portrait) encodeGif() error {
 		w = fp
 	}
 
-	return gif.EncodeAll(w, &gif.GIF{
-		Image:    images,
-		Delay:    delays,
-		Disposal: disposals,
-	})
+	return gif.EncodeAll(w, g)
+}
+
+func (p *Portrait) portraitGif(portraits []*image.Paletted) *gif.GIF {
+	g := &gif.GIF{}
+	for _, img := range portraits {
+		appendGifFrame(g, img, p.opt.Delay)
+	}
+	return g
+}
+
+func (p *Portrait) gifPortraits() ([]*image.Paletted, error) {
+	thms, err := Theme{}.Adjust(p.opt.Theme)
+	if err != nil {
+		return nil, err
+	}
+
+	eff := NewEffect([][]int{}, []color.Color{}, p.opt.BaseSize)
+	effs, err := eff.Adjust(p.opt.Effect, p.opt.BaseSize)
+	if err != nil {
+		return nil, err
+	}
+
+	var images []*image.Paletted
+
+	for _, eff := range strings.Split(effs, "-") {
+		for _, thm := range strings.Split(thms, "-") {
+			for _, stl := range strings.Split(p.opt.Style, "-") {
+				vPrintf("style:%s theme:%s\n", stl, thm)
+				img, err := p.draw(stl, thm, eff)
+				if err != nil {
+					return nil, err
+				}
+
+				images = append(images, img)
+			}
+		}
+	}
+
+	return images, nil
 }
 
 func (p *Portrait) draw(stl string, thm string, eff string) (*image.Paletted, error) {
