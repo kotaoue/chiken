@@ -17,8 +17,8 @@ func TestGenerateBalloonGrid(t *testing.T) {
 
 	bodyW := innerW + border*2
 	bodyH := innerH + border*2
-	tailW := border * 2
-	tailH := tailW*2 - 1
+	tailW := border * len(balloonTailPattern[0])
+	tailH := border * len(balloonTailPattern)
 	totalW := tailW + bodyW
 
 	assert.Equal(t, bodyH, len(grid), "grid height should equal bodyH")
@@ -27,7 +27,7 @@ func TestGenerateBalloonGrid(t *testing.T) {
 	}
 
 	// Body corners (body-local coords) should be transparent
-	cornerCut := border * 2
+	cornerCut := border * balloonCornerSteps
 	bodyX := tailW
 	assert.Equal(t, 0, grid[0][bodyX], "body top-left corner should be transparent")
 	assert.Equal(t, 0, grid[0][bodyX+bodyW-1], "body top-right corner should be transparent")
@@ -58,11 +58,6 @@ func TestGenerateBalloonGrid(t *testing.T) {
 	}
 	assert.True(t, tailFound, "tail cells should be present")
 
-	// Tail tip (single pixel at leftmost column, mid row) should be border color
-	midY := tailY + tailH/2
-	assert.Equal(t, 1, grid[midY][0], "tail tip should be border (1)")
-	assert.Equal(t, 0, grid[tailY][0], "above tail tip should be transparent")
-
 	// Outside tail area should be transparent
 	assert.Equal(t, 0, grid[0][0], "above tail area should be transparent")
 }
@@ -75,7 +70,7 @@ func TestGenerateBalloonGrid_Border2(t *testing.T) {
 
 	bodyW := innerW + border*2
 	bodyH := innerH + border*2
-	tailW := border * 2
+	tailW := border * len(balloonTailPattern[0])
 	totalW := tailW + bodyW
 
 	assert.Equal(t, bodyH, len(grid), "grid height should equal bodyH")
@@ -84,7 +79,7 @@ func TestGenerateBalloonGrid_Border2(t *testing.T) {
 	}
 
 	// Body corners should be transparent
-	cornerCut := border * 2
+	cornerCut := border * balloonCornerSteps
 	bodyX := tailW
 	assert.Equal(t, 0, grid[0][bodyX], "body top-left corner should be transparent")
 	assert.Equal(t, 0, grid[0][bodyX+cornerCut-1], "body top-left inner corner should be transparent")
@@ -94,6 +89,57 @@ func TestGenerateBalloonGrid_Border2(t *testing.T) {
 
 	// Inner body cells should be fill (2)
 	assert.Equal(t, 2, grid[cornerCut][bodyX+cornerCut], "inner body cell should be fill (2)")
+}
+
+func TestGenerateBalloonGrid_RoundedCorners(t *testing.T) {
+	want := [][]int{
+		{0, 0, 0, 1, 1},
+		{0, 0, 1, 2, 2},
+		{0, 1, 2, 2, 2},
+		{1, 2, 2, 2, 2},
+		{1, 2, 2, 2, 2},
+	}
+
+	for _, border := range []int{1, 2, 4} {
+		p := newBalloonParams(20*border, 14*border, border)
+		grid := generateBalloonGrid(20*border, 14*border, border)
+
+		for y := 0; y < len(want)*border; y++ {
+			for x := 0; x < len(want[0])*border; x++ {
+				v := want[y/border][x/border]
+				left, right := p.bodyX+x, p.bodyX+p.bodyW-1-x
+				bottom := p.bodyH - 1 - y
+				assert.Equal(t, v, grid[y][left], "top-left border=%d x=%d y=%d", border, x, y)
+				assert.Equal(t, v, grid[y][right], "top-right border=%d x=%d y=%d", border, x, y)
+				assert.Equal(t, v, grid[bottom][left], "bottom-left border=%d x=%d y=%d", border, x, y)
+				assert.Equal(t, v, grid[bottom][right], "bottom-right border=%d x=%d y=%d", border, x, y)
+			}
+		}
+	}
+}
+
+func TestGenerateBalloonGrid_SlantedTail(t *testing.T) {
+	want := [][]int{
+		{0, 0, 0, 1, 2},
+		{0, 0, 1, 2, 2},
+		{0, 1, 2, 2, 2},
+		{0, 1, 2, 2, 2},
+		{1, 2, 1, 1, 2},
+		{1, 1, 0, 1, 2},
+		{0, 0, 0, 1, 2},
+	}
+
+	for _, border := range []int{1, 2, 4} {
+		p := newBalloonParams(20*border, 14*border, border)
+		grid := generateBalloonGrid(20*border, 14*border, border)
+		top := p.tailY - border
+
+		for y := 0; y < len(want)*border; y++ {
+			for x := 0; x < len(want[0])*border; x++ {
+				assert.Equal(t, want[y/border][x/border], grid[top+y][x], "border=%d x=%d y=%d", border, x, y)
+			}
+		}
+	}
 }
 
 func TestPortrait_DrawBalloon(t *testing.T) {

@@ -10,35 +10,44 @@ import (
 	"golang.org/x/image/math/fixed"
 )
 
+const balloonCornerSteps = 3
+
+const balloonTailOpeningSteps = 3
+
+var balloonTailPattern = [][]int{
+	{0, 0, 1},
+	{0, 1, 2},
+	{0, 1, 2},
+	{1, 2, 1},
+	{1, 1, 0},
+}
+
 type balloonParams struct {
-	border    int
-	cornerCut int
-	bodyW     int
-	bodyH     int
-	bodyX     int
-	tailW     int
-	tailH     int
-	tailY     int
-	totalW    int
+	border int
+	bodyW  int
+	bodyH  int
+	bodyX  int
+	tailW  int
+	tailH  int
+	tailY  int
+	totalW int
 }
 
 func newBalloonParams(innerW, innerH, border int) balloonParams {
-	cornerCut := border * 2
 	bodyW := innerW + border*2
 	bodyH := innerH + border*2
-	tailW := border * 2
-	tailH := tailW*2 - 1
+	tailW := len(balloonTailPattern[0]) * border
+	tailH := len(balloonTailPattern) * border
 	tailY := (bodyH - tailH) / 2
 	return balloonParams{
-		border:    border,
-		cornerCut: cornerCut,
-		bodyW:     bodyW,
-		bodyH:     bodyH,
-		bodyX:     tailW,
-		tailW:     tailW,
-		tailH:     tailH,
-		tailY:     tailY,
-		totalW:    tailW + bodyW,
+		border: border,
+		bodyW:  bodyW,
+		bodyH:  bodyH,
+		bodyX:  tailW,
+		tailW:  tailW,
+		tailH:  tailH,
+		tailY:  tailY,
+		totalW: tailW + bodyW,
 	}
 }
 
@@ -50,11 +59,20 @@ func allocGrid(rows, cols int) [][]int {
 	return grid
 }
 
-func isBodyCorner(bx, y int, p balloonParams) bool {
-	return (bx < p.cornerCut && y < p.cornerCut) ||
-		(bx >= p.bodyW-p.cornerCut && y < p.cornerCut) ||
-		(bx < p.cornerCut && y >= p.bodyH-p.cornerCut) ||
-		(bx >= p.bodyW-p.cornerCut && y >= p.bodyH-p.cornerCut)
+func distanceToNearestEdge(pos, size int) int {
+	return min(pos, size-1-pos)
+}
+
+func cornerStep(bx, y int, p balloonParams) int {
+	return distanceToNearestEdge(bx, p.bodyW)/p.border + distanceToNearestEdge(y, p.bodyH)/p.border
+}
+
+func isOutsideCorner(bx, y int, p balloonParams) bool {
+	return cornerStep(bx, y, p) < balloonCornerSteps
+}
+
+func isCornerBorder(bx, y int, p balloonParams) bool {
+	return cornerStep(bx, y, p) == balloonCornerSteps
 }
 
 func isBodyEdge(bx, y int, p balloonParams) bool {
@@ -62,10 +80,10 @@ func isBodyEdge(bx, y int, p balloonParams) bool {
 }
 
 func bodyPixelValue(bx, y int, p balloonParams) int {
-	if isBodyCorner(bx, y, p) {
+	if isOutsideCorner(bx, y, p) {
 		return 0
 	}
-	if isBodyEdge(bx, y, p) {
+	if isBodyEdge(bx, y, p) || isCornerBorder(bx, y, p) {
 		return 1
 	}
 	return 2
@@ -80,7 +98,7 @@ func fillBodyGrid(grid [][]int, p balloonParams) {
 }
 
 func openTailGap(grid [][]int, p balloonParams) {
-	for y := p.tailY + p.border; y < p.tailY+p.tailH-p.border; y++ {
+	for y := p.tailY; y < p.tailY+balloonTailOpeningSteps*p.border; y++ {
 		for bx := 0; bx < p.border; bx++ {
 			if grid[y][p.bodyX+bx] == 1 {
 				grid[y][p.bodyX+bx] = 2
@@ -89,43 +107,14 @@ func openTailGap(grid [][]int, p balloonParams) {
 	}
 }
 
-func tailMidY(p balloonParams) int {
-	return p.tailY + p.tailH/2
-}
-
-func tailHalfSpan(x int) int {
-	return x
-}
-
-func isTailPixel(x, y int, p balloonParams) bool {
-	mid := tailMidY(p)
-	half := tailHalfSpan(x)
-	return y >= mid-half && y <= mid+half
-}
-
-func isTailBorderPixel(x, y int, p balloonParams) bool {
-	mid := tailMidY(p)
-	half := tailHalfSpan(x)
-	return y < mid-half+p.border || y > mid+half-p.border
-}
-
 func tailPixelValue(x, y int, p balloonParams) int {
-	if !isTailPixel(x, y, p) {
-		return 0
-	}
-	if isTailBorderPixel(x, y, p) {
-		return 1
-	}
-	return 2
+	return balloonTailPattern[(y-p.tailY)/p.border][x/p.border]
 }
 
 func fillTailGrid(grid [][]int, p balloonParams) {
 	for y := p.tailY; y < p.tailY+p.tailH; y++ {
 		for x := 0; x < p.tailW; x++ {
-			v := tailPixelValue(x, y, p)
-			if v != 0 {
-				grid[y][x] = v
-			}
+			grid[y][x] = tailPixelValue(x, y, p)
 		}
 	}
 }
