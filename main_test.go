@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"image/color"
+	"image/gif"
 	"io"
 	"os"
 	"testing"
@@ -328,4 +329,41 @@ func TestReOutputs(t *testing.T) {
 	_, err := buf.ReadFrom(r)
 	require.NoError(t, err)
 	assert.NotEmpty(t, buf.String(), "reOutputs() should have printed something")
+}
+
+func dumpReadme(t *testing.T, args string) (*bytes.Buffer, error) {
+	t.Helper()
+	t.Chdir(t.TempDir())
+	readme := "## Args Example\n\n|image|args|\n|---|---|\n|image|" + args + "|\n"
+	require.NoError(t, os.WriteFile("README.md", []byte(readme), 0o644))
+
+	buf := &bytes.Buffer{}
+	origOut := out
+	out = buf
+	defer func() { out = origOut }()
+
+	var dumpErr error
+	testWithFlags(t, []string{"chiken", "--dump"}, func() error {
+		dumpErr = reOutputs()
+		return nil
+	})
+	return buf, dumpErr
+}
+
+func TestReOutputs_TypingBalloon(t *testing.T) {
+	buf, err := dumpReadme(t, `-f=gif -T="Hi you" --text-delay=20 -B`)
+	require.NoError(t, err)
+	assert.Equal(t, "Hi you", text)
+	assert.True(t, balloon)
+	assert.Equal(t, 20, textDelay)
+
+	g, err := gif.DecodeAll(buf)
+	require.NoError(t, err)
+	assert.Greater(t, g.Config.Width, size, "balloon should be drawn next to the rooster")
+	assert.Greater(t, len(g.Image), 1, "text should be typed over several frames")
+}
+
+func TestReOutputs_InvalidTextDelay(t *testing.T) {
+	_, err := dumpReadme(t, "-f=gif -T=Hi --text-delay=fast -B")
+	assert.Error(t, err)
 }

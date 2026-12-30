@@ -5,6 +5,8 @@ import (
 	"image"
 	"image/color"
 	"image/gif"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -138,4 +140,39 @@ func TestToPaletted_LimitsPalette(t *testing.T) {
 	}
 	got := toPaletted(src, color.Palette{color.White})
 	assert.Len(t, got.Palette, maxGifPaletteColor)
+}
+
+func TestPortrait_EncodeGif_OverwritesLongerFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "typing.gif")
+	require.NoError(t, os.WriteFile(path, make([]byte, 1<<20), 0o644))
+
+	want := &bytes.Buffer{}
+	require.NoError(t, NewPortrait(typingOptions(want)).Encode())
+
+	opt := typingOptions(nil)
+	opt.Output = nil
+	opt.FileName = path
+	require.NoError(t, NewPortrait(opt).Encode())
+
+	got, err := os.ReadFile(path)
+	require.NoError(t, err)
+	assert.True(t, bytes.Equal(want.Bytes(), got), "old data should not remain in the file")
+}
+
+func TestPortrait_EncodeGif_InvalidOptions(t *testing.T) {
+	for name, edit := range map[string]func(*Options){
+		"theme":       func(o *Options) { o.Theme = "invalid" },
+		"party theme": func(o *Options) { o.Theme = "party0" },
+		"loop effect": func(o *Options) { o.Effect = "rightLoop0" },
+		"effect":      func(o *Options) { o.Effect = "invalid" },
+		"style":       func(o *Options) { o.Style = "basic-invalid" },
+	} {
+		t.Run(name, func(t *testing.T) {
+			out := &bytes.Buffer{}
+			opt := typingOptions(out)
+			edit(&opt)
+			assert.Error(t, NewPortrait(opt).Encode())
+			assert.Zero(t, out.Len(), "nothing should be written on error")
+		})
+	}
 }
